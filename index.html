@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jupyter4NFDI integration examples</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <h1>Jupyter4NFDI integration examples</h1>
+  <p class="lede">Minimal, runnable examples for the three
+     <a href="https://nfdi-jupyter.de/docs/serviceproviders/patterns/">service-provider integration patterns</a>
+     of Jupyter4NFDI — each one documented on its own page, next to the code it explains.</p>
+  <nav class="top">
+    <a href="pattern-1-share-link/">1 · Share links</a>
+    <a href="pattern-2-named-service/">2 · Named service</a>
+    <a href="pattern-3-serviceuser-api/">3 · Serviceuser API</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h3><span class="tag live">live</span><a href="pattern-1-share-link/">Pattern 1 — Launch into the user's own account (share links)</a></h3>
+    <p>A "dataset landing page" that shows an <strong>Open in Jupyter4NFDI</strong> button built from a
+       plain share link. Fully static — this page itself is the demo.</p>
+    <div class="badge-row"><span class="badge">static HTML + 15 lines JS</span><span class="badge">no backend</span><span class="badge">hosted here</span></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="tag">code</span><a href="pattern-2-named-service/">Pattern 2 — Register as a named service of the hub</a></h3>
+    <p>Two minimal Flask apps in the spirit of <em>fairjupyter</em>: one <strong>without any OAuth/OIDC login</strong>
+       (the hub proxies it and hands over the user), one using <strong>plain OAuth2 against the hub</strong>
+       ("Sign in with Jupyter4NFDI", hand-rolled authorization-code flow you can read in one sitting).</p>
+    <div class="badge-row"><span class="badge">Flask</span><span class="badge">run with docker compose / pip</span><span class="badge">demo needs a hub account</span></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="tag">code</span><a href="pattern-3-serviceuser-api/">Pattern 3 — Serviceuser API (embedded Jupyter for your users)</a></h3>
+    <p>A tiny web app where <em>your</em> logged-in users get a Jupyter server provisioned behind the scenes:
+       the app calls the Serviceuser API with its service token
+       (<code>service:&lt;your-service&gt;:&lt;user&gt;</code>), starts/polls/stops the server and hands out the
+       <code>next_url</code>.</p>
+    <div class="badge-row"><span class="badge">Flask + fetch()</span><span class="badge">one service token</span><span class="badge">no hub accounts for users</span></div>
+  </div>
+
+  <h2>Develop against staging</h2>
+  <p>All examples default to the staging hub <code>https://hub-staging.nfdi-jupyter.de</code> where they talk to a
+     hub at all. Production is <code>https://hub.nfdi-jupyter.de</code>. Service registrations (named services,
+     OAuth clients, serviceuser tokens) are done for you — see
+     <a href="https://nfdi-jupyter.de/docs/serviceproviders/patterns/">the pattern documentation</a> and the
+     <a href="https://nfdi-jupyter.de/docs/support/">contact page</a>.</p>
+
+  <h2>How to run the pages on GitHub Pages</h2>
+  <p>This site is plain static HTML with relative links — push the repo, enable
+     <em>Settings → Pages → Deploy from a branch → main / (root)</em>, and each pattern is live at
+     <code>https://&lt;org&gt;.github.io/&lt;repo&gt;/pattern-N…/</code>. The pattern 2/3 <em>backends</em> are
+     Flask apps (Pages is static-only); each app's page explains how to run it locally in one command.</p>
+
+</div>
+<footer class="site"><div class="wrap">
+  Part of the <a href="https://nfdi-jupyter.de">Jupyter4NFDI</a> documentation effort —
+  <a href="https://github.com/NFDI-Jupyter/services">docs source</a> ·
+  <a href="https://nfdi-jupyter.de/docs/serviceproviders/patterns/">integration patterns</a>.
+  Funded by DFG as part of NFDI (grant 521453681).
+</div></footer>
+</body>
+</html>

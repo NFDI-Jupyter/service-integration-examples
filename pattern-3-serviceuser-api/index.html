@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern 3 — Serviceuser API · Jupyter4NFDI integration examples</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <h1>Pattern 3 — Service accounts: the Serviceuser API</h1>
+  <p class="lede">Your users never see a hub account. Your service — one token, one namespace —
+     provisions Jupyter servers for them in the background: "analysis, embedded".</p>
+  <nav class="top">
+    <a href="../">Overview</a>
+    <a href="../pattern-1-share-link/">1 · Share links</a>
+    <a href="../pattern-2-named-service/">2 · Named service</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+
+<h2>How it works</h2>
+<p>Your service holds one JupyterHub service token with the <code>custom:serviceusers</code> scope. Every user of
+<em>your</em> service becomes a hub account in your namespace, invisible to everyone else:</p>
+<pre><code>service:&lt;your-service&gt;:&lt;user-name&gt;</code></pre>
+<p>Three endpoints are the entire contract
+(<a href="https://nfdi-jupyter.de/docs/integrations/serviceusers/">full reference + Swagger UI</a>):</p>
+<pre><code>POST   {hub}/hub/api/serviceuser/&lt;user&gt;     create if needed + start server
+       -&gt; {"status": "spawn_pending", "next_url": "...?token=***", "logs_url": "..."}
+GET    {hub}/hub/api/serviceuser/&lt;user&gt;     poll until "running", then hand next_url to the user
+DELETE {hub}/hub/api/serviceuser/&lt;user&gt;?delete_user=true</code></pre>
+<ul>
+  <li><code>next_url</code> opens the live JupyterLab with a <strong>short-lived token embedded</strong> — no
+      long-lived secret ever reaches the browser.</li>
+  <li><code>logs_url</code> is an SSE stream with spawn progress — show it while users wait.</li>
+  <li>Capacity can be gated by a service-specific user group, and per-user credentials (e.g. a storage token your
+      service minted) go into the spawned server's environment/options.</li>
+</ul>
+
+<h2>The example app (<a href="app.py">app.py</a>, ~150 lines)</h2>
+<p>A tiny Flask app: demo login → dashboard with <em>Start / Status / Stop</em> → "Open JupyterLab".</p>
+<div class="warnbox"><strong>The demo login is deliberately crude</strong>
+(<code>DEMO_PASSWORD</code>) — it stands in for <em>your</em> authentication. The hub must never see your users'
+passwords; your session decides who may consume a serviceuser slot.</div>
+<pre><code># the hub call, in full:
+def hub(method, user, **kw):
+    return requests.request(method, f"{HUB_URL}/hub/api/serviceuser/{user}",
+                            headers={"Authorization": f"token {SERVICE_TOKEN}"}, **kw)
+
+# start &amp; open for the logged-in user:
+r = hub("POST", session["user"], json={"user_options": {"flavor": "m1"}})
+j = r.json()                      # status, next_url, logs_url — render and done</code></pre>
+
+<h2>Run it</h2>
+<pre><code>cd pattern-3-serviceuser-api
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+
+HUB_URL=https://hub-staging.nfdi-jupyter.de \   # develop against staging!
+SERVICE_API_TOKEN=*** DEMO_PASSWORD=*** \
+.venv/bin/python app.py                    # -> http://localhost:9100</code></pre>
+<p>You need a service registration (name + token with <code>custom:serviceusers</code>) from the
+Jupyter4NFDI team — ask via the <a href="https://nfdi-jupyter.de/docs/support/">contact page</a>.
+User names must match <code>[a-z0-9-]{2,32}</code>; the hub prefixes them for you.</p>
+
+<h2>Choose this pattern when …</h2>
+<ul>
+  <li>Jupyter is an embedded feature of <em>your</em> product ("open this in an analysis environment"),
+      not a destination your users navigate to themselves;</li>
+  <li>you want to inject per-user credentials/data at spawn time and control the lifecycle;</li>
+  <li>your users should <em>not</em> manage a Jupyter4NFDI account at all.</li>
+</ul>
+<p>Combine with Pattern 4/5 (your Docker image, mounted storage) by putting
+<code>{"user_options": {"image": "registry…/my-analysis:1.2", "flavor": "m1"}}</code> in the POST body —
+options are merged with what we configured for your service.</p>
+
+</div>
+<footer class="site"><div class="wrap">
+  <a href="../">← all patterns</a> ·
+  <a href="https://nfdi-jupyter.de/docs/integrations/serviceusers/">Serviceuser API reference</a> ·
+  <a href="https://nfdi-jupyter.de/docs/serviceproviders/patterns/#3-service-accounts-the-serviceuser-api">pattern docs</a>
+</div></footer>
+</body>
+</html>

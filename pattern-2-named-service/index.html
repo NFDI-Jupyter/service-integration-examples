@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern 2 — Named service · Jupyter4NFDI integration examples</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <h1>Pattern 2 — Register as a named service</h1>
+  <p class="lede">Your web app becomes part of the hub: it lives under
+     <code>https://hub.nfdi-jupyter.de/services/&lt;yours&gt;/</code> and the hub's login is your login.
+     Two minimal Flask implementations — pick the identity model that fits you.</p>
+  <nav class="top">
+    <a href="../">Overview</a>
+    <a href="../pattern-1-share-link/">1 · Share links</a>
+    <a href="../pattern-3-serviceuser-api/">3 · Serviceuser API</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+
+<h2>The two variants</h2>
+<table>
+  <tr><th></th><th>Variant A · <a href="without-oauth/app.py">without OAuth</a></th><th>Variant B · <a href="with-oauth/app.py">plain OAuth2</a></th></tr>
+  <tr>
+    <td><b>Who you are</b></td>
+    <td>a proxied page <em>inside</em> the hub, like <a href="https://hub.nfdi-jupyter.de/services/fairjupyter/">fairjupyter</a></td>
+    <td>an OAuth2 <em>client</em> of the hub — "Sign in with Jupyter4NFDI"</td>
+  </tr>
+  <tr>
+    <td><b>How you learn the user</b></td>
+    <td>hub forwards the session cookie through its proxy; you verify it with <code>HubAuth</code> against the API — no login UI ever</td>
+    <td>standard authorization-code flow (<code>/hub/api/oauth2/authorize</code> → callback → <code>/hub/api/oauth2/token</code>), identity from <code>GET /hub/api/user</code></td>
+  </tr>
+  <tr>
+    <td><b>Acting for the user</b></td>
+    <td>only with the scopes of your service token</td>
+    <td>the access token is user-bound and scope-limited (e.g. <code>servers</code>, <code>access:servers</code>) — start &amp; reach <em>their</em> server</td>
+  </tr>
+  <tr>
+    <td><b>Runs standalone</b></td>
+    <td>no — only behind the hub proxy (must not be exposed directly)</td>
+    <td>yes — any URL works, even <code>localhost</code> during development</td>
+  </tr>
+</table>
+
+<div class="note">"Plain OIDC" is a misnomer we happily carry: the hub speaks <strong>OAuth2</strong>, not OpenID
+Connect — there is no discovery document and no <code>id_token</code>. Identity comes from the authenticated
+<code>/hub/api/user</code> call ("whoami"). See
+<a href="https://nfdi-jupyter.de/docs/serviceproviders/oidc/">Identity, Login and OIDC</a>.</div>
+
+<h2>Variant A — proxied, no login of its own (<a href="without-oauth/app.py">app.py</a>, ~60 lines)</h2>
+<pre><code>from jupyterhub.services.auth import HubAuth
+auth = HubAuth(api_url=os.environ["JUPYTERHUB_API_URL"],
+               api_token=os.environ["JUPYTERHUB_API_TOKEN"])
+
+COOKIE_NAME = "jupyterhub-services"   # cookie the hub proxy forwards here
+value = request.cookies.get(COOKIE_NAME)
+user = auth.user_for_cookie(COOKIE_NAME, value)   # verifies against the hub
+if user is None:
+    login = API_URL.rsplit("/api", 1)[0] + "/login"
+    return redirect(login + "?next=" + request.full_path)</code></pre>
+<p>The hub injects <code>JUPYTERHUB_SERVICE_PREFIX</code>, <code>JUPYTERHUB_API_URL</code> and the service token
+into the environment; registration looks like
+<a href="without-oauth/jupyterhub_config_snippet.py">this config snippet</a>. Cookie verification needs a current
+JupyterHub (≥ 4.1) and a service token carrying the <code>cookies</code> scope — the Jupyter4NFDI team sets that
+up for your service.</p>
+
+<h2>Variant B — hand-rolled OAuth2 flow (<a href="with-oauth/app.py">app.py</a>, ~120 lines)</h2>
+<pre><code># 1 authorize                                  2 callback gets ?code=
+GET {hub}/hub/api/oauth2/authorize?response_type=code
+    &amp;client_id=...&amp;redirect_uri=...&amp;state=...
+
+# 3 token exchange
+POST {hub}/hub/api/oauth2/token   (grant_type=authorization_code + client creds)
+
+# 4 whoami — THIS is your user identity, not token claims
+GET  {hub}/hub/api/user      Authorization: token &lt;access_token&gt;
+
+# 5 act for the user (scopes: servers, access:servers)
+POST {hub}/hub/api/users/&lt;name&gt;/server   {"options": {"flavor": "m1"}}</code></pre>
+<p>In production wrap it with the official client library
+(<code>pip install jupyterhub</code> → <code>jupyterhub.services.auth.HubOAuth</code>) instead of hand-rolling —
+this file exists so you can audit what the library does.</p>
+
+<h2>Run the demos locally</h2>
+<pre><code># Variant B against STAGING (needs a registered OAuth client — ask the team):
+cd pattern-2-named-service/with-oauth
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+HUB_URL=https://hub-staging.nfdi-jupyter.de \
+CLIENT_ID=... CLIENT_SECRET=*** OAUTH_REDIRECT_URI=http://localhost:9000/callback \
+.venv/bin/python app.py                       # -> http://localhost:9000
+
+# Variant A is self-contained (no hub needed to read it; a hub is needed to login).
+# For an end-to-end try, run a local hub with the config snippet next to app.py.
+cd without-oauth
+docker run --rm -it -p 8000:8000 -v $PWD:/srv/jupyterhub \
+  -e JUPYTERHUB_API_TOKEN=*** -e JUPYTERHUB_SERVICE_PREFIX=/ \
+  -e DEMO_USER=dummy quay.io/jupyterhub/jupyterhub:4.1 jupyterhub --generate-config</code></pre>
+
+<h2>What you need from the Jupyter4NFDI team</h2>
+<ul>
+  <li>Variant A: service registration (name + internal URL) and the API token.</li>
+  <li>Variant B: OAuth client (<code>client_id</code>/<code>client_secret</code>) with an allow-listed
+      redirect URI and minimal scopes; <code>oauth_no_confirm</code> if you want a one-click login.</li>
+</ul>
+
+</div>
+<footer class="site"><div class="wrap">
+  <a href="../">← all patterns</a> ·
+  <a href="https://nfdi-jupyter.de/docs/serviceproviders/patterns/#2-register-as-a-named-service">pattern docs</a> ·
+  <a href="https://nfdi-jupyter.de/docs/serviceproviders/oidc/">OAuth2 mechanics</a> ·
+  <a href="https://jupyterhub.readthedocs.io/en/stable/howto/services/index.html">JupyterHub services guide</a>
+</div></footer>
+</body>
+</html>

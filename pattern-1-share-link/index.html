@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern 1 — Share links · Jupyter4NFDI integration examples</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <h1>Pattern 1 — Launch into the user's own account</h1>
+  <p class="lede">The lightest integration: your service just shows a link. Users land on
+     <em>their own</em> Jupyter4NFDI account, under their own identity, credits and storage.</p>
+  <nav class="top">
+    <a href="../">Overview</a>
+    <a href="../pattern-2-named-service/">2 · Named service</a>
+    <a href="../pattern-3-serviceuser-api/">3 · Serviceuser API</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+
+<h2>How it works</h2>
+<p>A Jupyter4NFDI user configures an environment once (image, flavor, mounted storage …) and clicks the
+   <strong>share button</strong> bottom-left of the launch form. The result is a bookmarkable URL:</p>
+<pre><code>https://hub.nfdi-jupyter.de/hub/share/&lt;id&gt;</code></pre>
+<p>Anyone following the link logs in with their own federated identity (NFDI AAI), sees exactly the shared
+   configuration and clicks <em>Start</em>. Nothing to register, no credentials, no backend on your side —
+   your page only has to render the link. This whole page is built from a single HTML file with ~15 lines of
+   JavaScript; view its <a href="index.html">source</a>.</p>
+
+<div class="warnbox"><strong>Keep the ID honest.</strong> The <code>&lt;id&gt;</code> is created by the hub's share
+   button — you cannot invent it. Create the configuration you want to ship (ideally on a test account),
+   share it, and paste the resulting link into your page.</div>
+
+<h2>Choose this pattern when …</h2>
+<ul>
+  <li>your users already know Jupyter4NFDI (or should learn it) and keep one personal account across services;</li>
+  <li>you control no user data that must flow into the server automatically — the user brings their own session.</li>
+</ul>
+
+<h2>The code</h2>
+<p>Every ingredient the example below uses. The <a href="https://raw.githubusercontent.com/NFDI-Jupyter/integration-examples/main/pattern-1-share-link/index.html">full page source</a>
+   doubles as the implementation.</p>
+<pre><code>&lt;!-- the button: one anchor, nothing else required --&gt;
+&lt;a class="big-btn" href="https://hub.nfdi-jupyter.de/hub/share/EXAMPLE-ID"&gt;
+  Open in Jupyter4NFDI&lt;/a&gt;
+
+&lt;!-- optional niceness: copy button + remember a custom ID locally --&gt;
+&lt;script&gt;
+const stored = localStorage.getItem("shareId");
+if (stored) document.getElementById("shareId").value = stored;
+function openShare() {
+  const id = document.getElementById("shareId").value.trim();
+  localStorage.setItem("shareId", id);
+  window.open("https://hub.nfdi-jupyter.de/hub/share/" + encodeURIComponent(id), "_blank");
+}
+&lt;/script&gt;</code></pre>
+
+<fieldset class="demo">
+  <legend>Live demo (this page is the example)</legend>
+  <p style="margin-top:.2rem">Imagine this is a dataset or paper landing page. Below: the real thing —
+     replace the placeholder ID with a share ID from
+     <a href="https://hub-staging.nfdi-jupyter.de/hub/home">staging</a> or
+     <a href="https://hub.nfdi-jupyter.de/hub/home">production</a> and hit open.</p>
+  <label for="shareId">Share ID (or paste a full share URL)</label>
+  <input type="text" id="shareId" value="EXAMPLE-ID" spellcheck="false">
+  <p style="margin-top:.8rem">
+    <button class="big-btn" onclick="openShare()">▶ Open in Jupyter4NFDI</button>
+    <button class="big-btn secondary" onclick="copyLink()">Copy link</button>
+  </p>
+  <p style="font-size:.85rem;color:var(--muted)">Current link: <code id="linkPreview"></code></p>
+</fieldset>
+
+<h2>Run it yourself</h2>
+<pre><code># it's a static file — any of these works:
+python3 -m http.server 8000 --directory pattern-1-share-link   # http://localhost:8000/
+# or just open pattern-1-share-link/index.html in a browser</code></pre>
+
+<h2>Notes &amp; limits</h2>
+<ul>
+  <li><strong>Same login route matters.</strong> The hub identifies users by their federated login route; a share link
+      opened in a fresh browser just runs the normal login.</li>
+  <li>Share links launch the shared <em>configuration</em> (image/flavor/storage settings), not data. For data,
+      combine with the <a href="https://nfdi-jupyter.de/docs/users/storage/">storage mount</a> options encoded in the shared config.</li>
+  <li>Launch URLs for repositories (<code>/v2/gh/&lt;org&gt;/&lt;repo&gt;/&lt;ref&gt;</code>, repo2docker) work the same
+      way and can be hard-linked from your page just as well.</li>
+</ul>
+
+</div>
+<footer class="site"><div class="wrap">
+  <a href="../">← all patterns</a> ·
+  <a href="https://nfdi-jupyter.de/docs/serviceproviders/patterns/">pattern documentation</a> ·
+  <a href="https://nfdi-jupyter.de/docs/users/share/">how to create share links</a>
+</div></footer>
+
+<script>
+function shareUrl() {
+  var v = document.getElementById("shareId").value.trim();
+  if (/^https?:\/\//.test(v)) return v;             // allow pasting a full URL
+  return "https://hub.nfdi-jupyter.de/hub/share/" + encodeURIComponent(v);
+}
+function refresh() { document.getElementById("linkPreview").textContent = shareUrl(); }
+function openShare() {
+  localStorage.setItem("shareId", document.getElementById("shareId").value);
+  window.open(shareUrl(), "_blank");
+}
+function copyLink() { navigator.clipboard.writeText(shareUrl()); }
+document.getElementById("shareId").addEventListener("input", refresh);
+var stored = localStorage.getItem("shareId");
+if (stored) document.getElementById("shareId").value = stored;
+refresh();
+</script>
+</body>
+</html>
