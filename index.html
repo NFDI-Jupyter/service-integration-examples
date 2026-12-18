@@ -30,9 +30,10 @@
 
   <div class="card">
     <h3><span class="tag">code</span><a href="pattern-2-named-service/">Pattern 2 — Register as a named service of the hub</a></h3>
-    <p>Two minimal Flask apps in the spirit of <em>fairjupyter</em>: one <strong>without any OAuth/OIDC login</strong>
-       (the hub proxies it and hands over the user), one using <strong>plain OAuth2 against the hub</strong>
-       ("Sign in with Jupyter4NFDI", hand-rolled authorization-code flow you can read in one sitting).</p>
+    <p>Two minimal Flask apps in the spirit of <em>fairjupyter</em>: one <strong>login-only, no per-user
+       identity</strong> (proxied page, hub-login round-trip), one as an <strong>OAuth2 / OIDC client of the
+       hub</strong> ("Sign in with Jupyter4NFDI", hand-rolled authorization-code flow you can read in one
+       sitting — since hub 6.3 the hub is a full OIDC provider with <code>id_token</code> and discovery).</p>
     <div class="badge-row"><span class="badge">Flask</span><span class="badge">run with docker compose / pip</span><span class="badge">demo needs a hub account</span></div>
   </div>
 
@@ -51,12 +52,6 @@
      OAuth clients, serviceuser tokens) are done for you — see
      <a href="https://nfdi-jupyter.de/docs/serviceproviders/patterns/">the pattern documentation</a> and the
      <a href="https://nfdi-jupyter.de/docs/support/">contact page</a>.</p>
-
-  <h2>How to run the pages on GitHub Pages</h2>
-  <p>This site is plain static HTML with relative links — push the repo, enable
-     <em>Settings → Pages → Deploy from a branch → main / (root)</em>, and each pattern is live at
-     <code>https://&lt;org&gt;.github.io/&lt;repo&gt;/pattern-N…/</code>. The pattern 2/3 <em>backends</em> are
-     Flask apps (Pages is static-only); each app's page explains how to run it locally in one command.</p>
 
 </div>
 <footer class="site"><div class="wrap">

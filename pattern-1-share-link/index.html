@@ -40,7 +40,7 @@
 </ul>
 
 <h2>The code</h2>
-<p>Every ingredient the example below uses. The <a href="https://raw.githubusercontent.com/NFDI-Jupyter/integration-examples/main/pattern-1-share-link/index.html">full page source</a>
+<p>Every ingredient the example below uses. The <a href="https://raw.githubusercontent.com/NFDI-Jupyter/service-integration-examples/main/pattern-1-share-link/index.html">full page source</a>
    doubles as the implementation.</p>
 <pre><code>&lt;!-- the button: one anchor, nothing else required --&gt;
 &lt;a class="big-btn" href="https://hub.nfdi-jupyter.de/hub/share/EXAMPLE-ID"&gt;
@@ -81,10 +81,13 @@ python3 -m http.server 8000 --directory pattern-1-share-link   # http://localhos
 <ul>
   <li><strong>Same login route matters.</strong> The hub identifies users by their federated login route; a share link
       opened in a fresh browser just runs the normal login.</li>
-  <li>Share links launch the shared <em>configuration</em> (image/flavor/storage settings), not data. For data,
-      combine with the <a href="https://nfdi-jupyter.de/docs/users/storage/">storage mount</a> options encoded in the shared config.</li>
-  <li>Launch URLs for repositories (<code>/v2/gh/&lt;org&gt;/&lt;repo&gt;/&lt;ref&gt;</code>, repo2docker) work the same
-      way and can be hard-linked from your page just as well.</li>
+  <li>Share links launch the shared <em>configuration</em> (image/flavor/storage settings). The configuration
+      <em>can</em> carry data: set a home or project
+      <a href="https://nfdi-jupyter.de/docs/users/storage/">storage mount</a> in the form
+      <em>before</em> pressing share — the mount travels inside the shared config.</li>
+  <li>Data can also come from Git: repo2docker launch URLs
+      (<code>/v2/gh/&lt;org&gt;/&lt;repo&gt;/&lt;ref&gt;</code>) clone the repository (notebooks and data files
+      alike) into the new JupyterLab, and can be hard-linked from your page just as well.</li>
 </ul>
 
 </div>

@@ -1,3 +1,2 @@
 flask>=3
-jupyterhub>=4.1     # for jupyterhub.services.auth.HubAuth (cookie verification)
 requests>=2

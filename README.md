@@ -9,7 +9,7 @@ Every pattern is one directory containing a tiny implementation **and** an
 | Pattern | What you get | Where |
 |---------|--------------|-------|
 | [1 · Share links](pattern-1-share-link/index.html) | Static "dataset page" with an *Open in Jupyter4NFDI* button (`/hub/share/<id>`) — the page itself is the live demo | hosted: `/pattern-1-share-link/` |
-| [2 · Named service](pattern-2-named-service/index.html) | Two Flask apps in the spirit of *fairjupyter*: proxied **without OAuth** (`without-oauth/`) and **plain OAuth2** against the hub (`with-oauth/`) | code + docs; run locally |
+| [2 · Named service](pattern-2-named-service/index.html) | Two Flask apps in the spirit of *fairjupyter*: proxied **login-only, no per-user identity** (`without-oauth/`) and **OAuth2 / OIDC client** against the hub (`with-oauth/`) | code + docs; run locally |
 | [3 · Serviceuser API](pattern-3-serviceuser-api/index.html) | Web app that provisions & manages `service:<svc>:<user>` hub accounts for its logged-in users and starts their Jupyter servers | code + docs; run locally |
 
 All examples point at the **staging hub** (`https://hub-staging.nfdi-jupyter.de`)
